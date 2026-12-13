@@ -754,19 +754,33 @@ body.dragging .bar .mid::before{pointer-events:auto}
 .pcrow{display:flex;align-items:center;justify-content:center;gap:4px}
 .pcm{display:inline-block;width:68px;height:68px;margin-left:4px}.pcrow .pfp.lg{width:84px;height:84px}.pcm svg{width:100%;height:100%;display:block;image-rendering:pixelated}
 /* upright phones: the coins / banners / round / badges panel floats over the backdrop sky instead of sitting in the header */
-@media(max-width:640px) and (orientation:portrait){.wrap>.scene .lane.team{position:relative}#chips.over{position:absolute;left:0;right:0;top:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:5;margin:0 auto;width:100%}#chips.over .stbox{background:#06233ad9}}
+@media(max-width:640px) and (orientation:portrait){.wrap>.scene .lane.team{position:relative}
+#chips.over{position:absolute;inset:0;display:block;z-index:5;pointer-events:none}
+#chips.over .stbox{position:absolute;background:#06233ae6}
+#chips.over .stbox:nth-child(2){top:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#chips.over .stbox:first-child{top:60px;left:8px;border-color:#c8901a;box-shadow:0 0 0 2px #3a2400,0 3px 0 #0008,0 0 12px #ffd23f55}
+#chips.over .stbox:first-child .ht{background:#3a2400;box-shadow:inset 0 0 0 2px #c8901a;width:32px;height:32px}
+#chips.over .stbox:first-child .ht svg{width:22px;height:22px}
+#chips.over .stbox:first-child small{font-size:10px}#chips.over .stbox:first-child b{font-size:24px;color:#ffe680}
+.lane.team:has(#chips.over)>.ltag{display:none}
+.hud #codexBtn{font-size:0!important;gap:0!important;padding:2px 8px!important;min-width:52px;justify-content:center}.hud #bookIc{display:inline-block!important}.hud #bookIc svg{width:32px!important;height:32px!important}}
 /* gold frame around the portrait in the game header and the battle banner */
 .hud .pfp,#battle .sub .pfp{border:3px solid #ffd23f;box-shadow:0 0 0 2px #5a3200,inset 0 0 0 1px #fff3a8,0 3px 0 #0008}
 #battle .sub .pfp.sm{border-width:2px}
 .pfpbtn:hover .pfp{border-color:#fff3a8}
 #rollBtn .rcoin{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin:0 3px 0 8px;background:#5a3a00;border-radius:50%;padding:2px;box-sizing:border-box}@media(max-width:640px) and (orientation:portrait){#rollBtn,#actBtn{padding-left:8px;padding-right:8px;letter-spacing:0}#rollBtn .rcoin{margin-left:5px}}@media(max-width:380px) and (orientation:portrait){.scene>.bar button{font-size:13px}#rollBtn .rcoin{margin-left:3px}}#rollBtn .rcoin svg{width:100%;height:100%;display:block}
 /* upright phones: the longer banners/round/badges box on top, coins underneath */
-@media(max-width:640px) and (orientation:portrait){#chips.over .stbox:first-child{order:2}}
+@media(max-width:640px) and (orientation:portrait){}
 /* Heroes & Powers button: squire icon; on sideways phones it shrinks to just the icon so it never covers the stats */
 .refbtn #bookIc svg{width:26px;height:26px;display:block}
 @media(orientation:landscape) and (max-height:520px){.hud #codexBtn{font-size:0;gap:0;padding:2px 8px;min-width:48px;justify-content:center}.hud #bookIc{display:inline-block!important}.hud #bookIc svg{width:32px;height:32px}#menuBtn{min-width:84px}}
 /* the mounted commander only appears in battles, not in the store */
 #cmdrS{display:none!important}
+/* store stats a touch larger (about 14%) */
+#shop .b{height:calc(var(--bw,36px)*.68)}
+#shop .b svg{width:calc(var(--bw,36px)*.68);padding:calc(var(--bw,36px)*.09)}
+#shop .b em{font-size:calc(var(--bw,36px)*.5);min-width:calc(var(--bw,36px)*.7)}
+@media(min-width:641px) and (min-height:521px){#shop .b em{font-size:calc(var(--bw,36px)*.57)}}
 </style>
 <script>if(/[?&]lab\b/.test(location.search))document.write('<script src="lab-heroes.js"><\/script>')</script>
 </head>
@@ -1096,7 +1110,7 @@ class Run{
  rollShop(){const pool=[],pk=runPacks(this);for(let t=1;t<=this.tier();t++)pool.push(...poolT(t,pk));if(LAB)pool.push(...pool.filter(i=>D[i].lab).flatMap(i=>[i,i,i,i]));
   const extra=this.shop.slice(SHOP).filter(o=>o&&o.frozen);extra.forEach(o=>delete o.grp);
   this.shop=Array.from({length:SHOP},(_,i)=>{const o=this.shop[i];if(o&&o.frozen)return o;const id=Math.random()<.0005?SECRET:pick(pool);return{id,atk:D[id].a+this.canBuff,hp:D[id].h+this.canBuff,cost:COST}}).concat(extra);
-  const ip=Object.keys(IT).filter(k=>IT[k].t<=this.tier()&&!IT[k].special&&(!IT[k].pack||pk.includes(IT[k].pack)));this.items=Array.from({length:this.tier()>=2?2:1},(_,i)=>{const o=this.items[i];if(o&&o.frozen)return o;const k=pick(ip);return{k,cost:IT[k].cost||COST}})}
+  const ip=Object.keys(IT).filter(k=>IT[k].t<=this.tier()&&!IT[k].special&&(!IT[k].pack||pk.includes(IT[k].pack)));const keep=this.items.filter(o=>o&&o.frozen),n=this.tier()>=2?2:1;this.items=[...keep,...Array.from({length:Math.max(0,n-keep.length)},()=>{const k=pick(ip);return{k,cost:IT[k].cost||COST}})]}
  freeze(kind,i){const o=(kind==='s'?this.shop:this.items)[i];if(!o)return null;o.frozen=!o.frozen;if(o.frozen&&kind==='s'&&o.grp)this.shop.forEach(p=>{if(p&&p!==o&&p.grp===o.grp)p.frozen=false});return o.frozen}
  startTurn(){{const t=this.tier();if(this.round>1&&t>Math.min(6,Math.ceil((this.round-1)/2)))this.newTier=t}if(this.round===3&&!this.r3){this.r3=1;const mx=this.maxL||LIVES;if(this.lives<mx){this.lives++;this.heal3=1}if(this.vs&&this.vs.ol<mx)this.vs.ol++}
   this.banked=this.bank||0;this.coins=10+this.banked;this.bank=0;this.team.forEach(u=>u&&(u.kingN=0,u.innN=0,u.toadN=0,u.uniN=0,u.item==='moneybag'&&(u.sellB=(u.sellB||0)+1)));this.shop=this.shop.filter((o,k)=>k<SHOP||(o&&o.frozen));this.shop.forEach((s,k)=>{if(s&&k>=SHOP)delete s.grp});this.shop.forEach(s=>s&&(s.cost=COST));this.items.forEach(s=>s&&(s.uni=0,s.cost=(IT[s.k]&&IT[s.k].cost!=null?IT[s.k].cost:COST)));this.rollShop();this.fireAll('turnStart')}

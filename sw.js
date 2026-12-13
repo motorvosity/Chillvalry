@@ -1,5 +1,5 @@
 // Chillvalry offline helper: keeps the game playable without internet once installed.
-const CACHE='chillvalry-v121';
+const CACHE='chillvalry-v125';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('chillvalry-v')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
