@@ -34,8 +34,8 @@ fit();addEventListener('orientationchange',function(){setTimeout(fit,60)});addEv
 /* iPhone/iPad Safari (not the Home Screen app) blurs a band just below the status bar: keep the game's text clear of it */
 html.iosb{--sat:calc(env(safe-area-inset-top,0px) + 10px)}
 /* upright, that band reaches further down: Close and Back buttons need more room, in Safari and in the Home Screen app */
-@media(orientation:portrait){html.iosb{--sat:calc(env(safe-area-inset-top,0px) + 30px)}html.iosa{--sat:calc(env(safe-area-inset-top,0px) + 12px)}
- html.iosb body .wrap>.hud,html.iosa body .wrap>.hud{padding-top:0!important}}
+@media(orientation:portrait){html.iosb{--sat:calc(env(safe-area-inset-top,0px) + 36px)}html.iosa{--sat:calc(env(safe-area-inset-top,0px) + 34px)}   /* measured: the blur ends 36px below the status bar */
+ html.iosb body .wrap>.hud,html.iosa body .wrap>.hud{padding-top:0!important}html.iosb body .wrap,html.iosa body .wrap{padding-top:calc(var(--sat) + 4px)!important}}
 
 /* Font: ChillPix, drawn for this game and embedded */
 
@@ -3592,7 +3592,7 @@ function toast(m,kind){const t=$('toast');const bad=kind==='bad'||(!kind&&/^(not
 function isTarget(i){if(!sel)return false;const u=G.team[i];
  if(sel.k==='s'){const s=G.shop[sel.i];return s&&(!u||(u.id===s.id&&u.exp<5)||!G.team.every(Boolean))}
  if(sel.k==='i'){const it=G.items[sel.i];return it&&(IT[it.k].global||!!u)}
- if(sel.k==='t')return sel.i!==i;return false}
+ return false}
 const FLYERS=new Set([21,30,47,59,65,69,70,66]),FOOT={},footOf=id=>{if(FOOT[id]==null){const d=document.createElement('div');d.innerHTML=typeof ANIM!=='undefined'&&ANIM&&ANIM.info(id)?ANIM.info(id).set.idle.map((x,i)=>ANIM.frame(id,'idle',i,'')).join(''):sprite(id);const v=d.querySelector('svg');if(!v||!window.__foot)FOOT[id]=null;else{const vb=v.getAttribute('viewBox').split(' ').map(Number);let lo=-9;for(const q of d.querySelectorAll('path'))for(const k of(q.getAttribute('d')||'').matchAll(/M(-?\d+) (-?\d+)h(\d+)v(\d+)/g))lo=Math.max(lo,+k[2]+ +k[4]);FOOT[id]={a:(parseFloat(__foot(v))||100)/100,b:(lo-vb[1])/vb[3]}}}return FOOT[id]};
 function groundAll(){if(!NEW)return;const L=[];document.querySelectorAll('#shop .spot[data-s]:not(.empty) .u[data-id],#team .spot:not(.empty) .u[data-id]').forEach(u=>{const m=u.querySelector('.mon'),sp=u.closest('.spot'),team=!!u.closest('#team'),id=+u.dataset.id;if(!m||!sp)return;m.style.removeProperty('--gd');if(team&&(FLYERS.has(id)||u.classList.contains('float')))return;L.push([m,sp,team,id])});
  L.map(([m,sp,team,id])=>{const v=m.querySelector('.act>svg'),h=sp.querySelector('.shadow'),f=footOf(id);if(!v||!h||f==null)return null;const a=m.getBoundingClientRect(),b=h.getBoundingClientRect();if(!a.height||!b.height)return null;return Math.round((b.top+(team?.5:b.height*.45)-a.top-a.height*(team?f.b:f.a))/(a.height/(m.offsetHeight||a.height))*10)/10}).forEach((d,i)=>{if(d!=null&&Math.abs(d)<40)L[i][0].style.setProperty('--gd',d+'px')})}
@@ -3633,7 +3633,7 @@ function render(){
  let m=msg;
  if(sel&&sel.k==='s')m='Tap or drag it to your team to buy, or reserve it for later.';
  if(sel&&sel.k==='i')m=IT[G.items[sel.i].k].global?'Tap or drag it onto your team to use it.':'Tap or drag it onto a hero to give it this.';
- if(sel&&sel.k==='t')m='Tap or drag to another spot to move or merge.';
+ if(sel&&sel.k==='t')m='Drag to another spot to move or merge.';
  $('msg').textContent=m||'Tap or drag a market hero or power-up onto your team.';
  if(G.heal3){G.heal3=0;setTimeout(()=>toast('Round 3: you got a banner back!'),G.newTier?2600:300)}
  if(G.newTier){const t=G.newTier;G.newTier=0;setTimeout(()=>tierPop(t),250)}
@@ -4230,7 +4230,10 @@ function swDialog(){if(!G||!G.swOffer)return;let d=$('swDlg');if(!d){d=document.
   buyB.disabled=false;buyB.setAttribute('aria-label','Purchase the '+SW[k].n+' for '+G.swOffer.cost+' coins');buyB.innerHTML=`Purchase <span class="swc">${ICON.coin}${G.swOffer.cost}</span>`});
  buyB.onclick=()=>{if(!pk)return;const e=G.canBuySW();if(e)return toast(e);const k=pk;G.buySW(k);hideTip();d.hidden=true;SND.play('buy');msg=`Brok Leechedarr built you a ${SW[k].n}!`;render()};
  $('swNo').onclick=()=>{G.swOffer=null;hideTip();d.hidden=true;saveRun()};d.hidden=false}
-function act(kind,i){
+function act(kind,i,drg){
+ // heroes only move by dragging: tapping another one shows its power instead
+ if(!drg&&kind==='t'&&sel&&sel.k==='t'&&sel.i!==i){sel=G.team[i]?{k:'t',i}:null;return render()}
+ if(!drg&&TOUCH&&sel&&sel.k===kind&&sel.i===i&&!$('tip').classList.contains('on'))return render();
  if(kind==='s'||kind==='i'){const has=kind==='s'?G.shop[i]:G.items[i];if(!has){sel=null;return render()}sel=sel&&sel.k===kind&&sel.i===i?null:{k:kind,i};return render()}
  if(sel&&sel.k==='s'){const e=G.canBuy(sel.i,i);if(e)return toast(e);const lv=G.team[i]?G.team[i].lvl:0;{const bid=G.shop[sel.i]&&G.shop[sel.i].id;if(bid!=null&&isHero(bid)){SAVE.picks=SAVE.picks||{};SAVE.picks[bid]=(SAVE.picks[bid]||0)+1;(G.pk=G.pk||{})[bid]=1;persist()}}G.buy(sel.i,i);const u=G.team[i];
   fx[u.uid]=lv?'hop':'pop';msg=lv&&u.lvl>lv?`Level up! ${D[u.id].n} is now level ${u.lvl}.`:`${D[u.id].n} joined your team.`;sel=null;return render()}
@@ -4242,7 +4245,7 @@ function act(kind,i){
 }
 document.addEventListener('click',e=>{const so=e.target.closest&&e.target.closest('#swOwn .u');if(so&&TOUCH)flashTip(so)});
 document.addEventListener('click',e=>{const sp=e.target.closest('.spot');if(!sp||!sp.closest('.wrap'))return;
- if(sp.dataset.w!=null)act('w',0);else if(sp.dataset.s!=null)act('s',+sp.dataset.s);else if(sp.dataset.i!=null)act('i',+sp.dataset.i);else if(sp.dataset.t!=null)act('t',+sp.dataset.t)});
+ if(sp.dataset.w!=null)act('w',0);else if(sp.dataset.s!=null)act('s',+sp.dataset.s);else if(sp.dataset.i!=null)act('i',+sp.dataset.i);else if(sp.dataset.t!=null)act('t',+sp.dataset.t,!TOUCH&&e.detail===0)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('spot')){e.preventDefault();e.target.click()}});
 let drag=null;
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.wrap .spot'))e.preventDefault()});document.addEventListener('dragstart',e=>{if(tdrag||NODRAG){e.preventDefault();return}const sp=e.target.closest('.spot');if(!sp)return;hideTip();
@@ -4253,7 +4256,7 @@ function spotAt(el,x,y){const s=el&&el.closest&&el.closest('#team .spot');if(s)r
 function inZone(el,d){return !!el&&(!!el.closest('.bar .mid')||(!!d&&d.k==='t'&&!!el.closest('.wrap .lane.shop')))}
 function markUps(s){document.body.classList.toggle('dragging',!!s);if(!G)return;document.querySelectorAll('#team .spot').forEach(sp=>{const i=+sp.dataset.t,u=G.team[i];let ok=false;
  if(s&&u&&u.exp<5){const o=s.k==='s'?G.shop[s.i]:s.k==='t'&&s.i!==i?G.team[s.i]:null;ok=!!o&&o.id===u.id}
- sp.classList.toggle('up',ok);if(NEW){let it=false;if(s&&s.k==='i'){const x=G.items[s.i];it=!!x&&(IT[x.k].global||!!u)}sp.classList.toggle('itgo',it);sp.classList.toggle('slotgo',!!s&&!u&&(s.k==='s'||s.k==='t'))}if(!s)sp.classList.remove('over')})}
+ sp.classList.toggle('up',ok);if(NEW){let it=false;if(s&&s.k==='i'){const x=G.items[s.i];it=!!x&&(IT[x.k].global||!!u)}sp.classList.toggle('itgo',it);sp.classList.toggle('slotgo',!!s&&!u&&(s.k==='s'||(s.k==='t'&&!!drag)))}if(!s)sp.classList.remove('over')})}
 document.addEventListener('dragover',e=>{if(!drag)return;const sp=e.target.closest('#team .spot');document.querySelectorAll('#team .spot.over').forEach(x=>{if(x!==sp)x.classList.remove('over')});if(sp)sp.classList.add('over')});
 document.querySelector('.bar .mid').addEventListener('click',e=>{if(e.target.closest('#actBtn'))return;const b=$('actBtn');if(!b.classList.contains('idle'))b.click()});
 document.addEventListener('dragover',e=>{if(drag)document.querySelector('.bar .mid').classList.toggle('dropover',inZone(e.target,drag))});
@@ -4274,11 +4277,11 @@ document.addEventListener('touchcancel',()=>{const T=tdrag;tdrag=null;if(T&&T.on
 document.addEventListener('touchend',e=>{if(!tdrag)return;const T=tdrag;tdrag=null;if(!T.on)return;e.preventDefault();
  T.g.remove();T.sp.classList.remove('lifted');const t=e.changedTouches[0],el=document.elementFromPoint(t.clientX,t.clientY),d=drag;drag=null;
  document.querySelector('.bar .mid').classList.remove('dropover');
- if(inZone(el,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else{const sp=spotAt(el,t.clientX,t.clientY);if(sp){sel=d;act('t',+sp.dataset.t)}else render()}},{passive:false});
+ if(inZone(el,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else{const sp=spotAt(el,t.clientX,t.clientY);if(sp){sel=d;act('t',+sp.dataset.t,1)}else render()}},{passive:false});
 document.addEventListener('touchcancel',()=>{if(!tdrag)return;if(tdrag.g)tdrag.g.remove();tdrag.sp.classList.remove('lifted');tdrag=null;drag=null;render()});
-document.addEventListener('dragend',e=>{if(drag&&e.clientX>0&&e.clientY>0){const el=document.elementFromPoint(e.clientX,e.clientY),d=drag,sp=spotAt(el,e.clientX,e.clientY);if(inZone(el,d)||sp){drag=null;document.querySelectorAll('.spot.lifted').forEach(x=>x.classList.remove('lifted'));document.querySelector('.bar .mid').classList.remove('dropover');if(inZone(el,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else{sel=d;act('t',+sp.dataset.t)}return}}document.querySelectorAll('.spot.lifted').forEach(x=>x.classList.remove('lifted'));markUps(sel);document.querySelector('.bar .mid').classList.remove('dropover');if(drag){drag=null;setAct(sel&&sel.k==='t'&&G.team[sel.i]?'sell':'freeze')}});
+document.addEventListener('dragend',e=>{if(drag&&e.clientX>0&&e.clientY>0){const el=document.elementFromPoint(e.clientX,e.clientY),d=drag,sp=spotAt(el,e.clientX,e.clientY);if(inZone(el,d)||sp){drag=null;document.querySelectorAll('.spot.lifted').forEach(x=>x.classList.remove('lifted'));document.querySelector('.bar .mid').classList.remove('dropover');if(inZone(el,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else{sel=d;act('t',+sp.dataset.t,1)}return}}document.querySelectorAll('.spot.lifted').forEach(x=>x.classList.remove('lifted'));markUps(sel);document.querySelector('.bar .mid').classList.remove('dropover');if(drag){drag=null;setAct(sel&&sel.k==='t'&&G.team[sel.i]?'sell':'freeze')}});
 document.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const sp=spotAt(e.target,e.clientX,e.clientY);
- const d=drag;drag=null;document.querySelector('.bar .mid').classList.remove('dropover');if(inZone(e.target,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else if(sp){sel=d;act('t',+sp.dataset.t)}else render()});
+ const d=drag;drag=null;document.querySelector('.bar .mid').classList.remove('dropover');if(inZone(e.target,d)){d.k==='t'?sellAt(d.i):freezeSel(d)}else if(sp){sel=d;act('t',+sp.dataset.t,1)}else render()});
 function sellAt(i){noGhost();const u=G.team[i];if(!u)return;const v=sellVal(u);G.sell(i);msg=`Sold ${D[u.id].n} for ${v} coin${v>1?'s':''}.`;sel=null;render()}
 $('rollBtn').onclick=()=>{if(!G.roll())return toast('Not enough coins');sel=null;msg='';render()};
 function freezeSel(s){if(!s||(s.k!=='s'&&s.k!=='i'))return;const o=(s.k==='s'?G.shop:G.items)[s.i];if(!o)return;const f=G.freeze(s.k,s.i);const n=s.k==='s'?D[o.id].n:IT[o.k].n;msg=f?`${n} is reserved. It stays through new recruits and next round.`:`${n} is no longer reserved.`;sel=null;render()}
@@ -4358,7 +4361,12 @@ function showTip(c){const t=$('tip');
   x=q.right-q.width*.08;y=q.top-th+q.height*.3;if(x+tw>innerWidth-8)x=q.left+q.width*.08-tw;if(y<8)y=q.bottom-q.height*.3}
  t.style.left=Math.max(8,Math.min(innerWidth-tw-8,x))+'px';t.style.top=Math.max(8,Math.min(innerHeight-th-8,y))+'px'}
 const hideTip=()=>$('tip').classList.remove('on');
-function flashTip(c){showTip(c);clearTimeout(flashTip.t);flashTip.t=setTimeout(hideTip,2600)}
+function flashTip(c){showTip(c);clearTimeout(flashTip.t);flashTip.t=setTimeout(hideTip,tipMs(c))}
+// in the market the power box stays for 6 seconds; a tap anywhere else closes it sooner
+const tipMs=c=>c.closest('#battle')?2600:6000;
+document.addEventListener('pointerdown',e=>{if(!TOUCH)return;const t=e.target,q=x=>t.closest&&t.closest(x);if(q('#tip'))return;
+ const same=sel&&q(sel.k==='t'?`#team [data-t="${sel.i}"]`:sel.k==='s'?`#shop [data-s="${sel.i}"]`:sel.k==='i'?`#shop [data-i="${sel.i}"]`:'.swo');if(!same)hideTip();
+ if(sel&&!same&&!$('battle').classList.contains('on')&&!q('.spot,button,a,input,label,.modal,.ov,#swOwn,#menu')){sel=null;render()}},true);
 document.addEventListener('mouseover',e=>{if(TOUCH)return;const c=e.target.closest('.u[data-id],.u[data-item],.u[data-sw]');c&&!c.closest('#codex')?showTip(c):hideTip()});
 document.addEventListener('click',e=>{const c=e.target.closest('#battle .u[data-id]');if(c)flashTip(c)});
 document.addEventListener('scroll',hideTip,true);
@@ -4378,7 +4386,7 @@ function drawName(){
  $('nPrev').innerHTML=nSel.a<0&&nSel.n<0?'Pick a name':`<small>Order of the</small>${nSel.a<0?'…':words[0][nSel.a]} ${nSel.n<0?'…':words[1][nSel.n]}`}
 const TUT=[
  ['#shop .spot[data-s]','Buy heroes','These heroes are for sale. Each costs 3 coins. Tap one, then tap a spot on your team. You can also drag it there.'],
- ['#team','Your team','You have 5 spots. The hero on the right is at the front, so it attacks first and gets hit first.'],
+ ['#team','Your team','You have 5 spots. The hero on the right is at the front, so it attacks first and gets hit first. Drag a hero to move it.'],
  ['#team','Level up','Buy a hero you already have and drop it on that hero to level it up. Each level up offers you a pick of 2 stronger heroes.'],
  ['#shop .spot[data-i]','Power-ups','Power-ups are on the right of the market. Tap one, then tap a hero to give it to them.'],
  ['#rollBtn','New recruits and reserve','Press NEW RECRUITS to refill the market for 1 coin. Select something in the market and press RESERVE to keep it for next round.'],
